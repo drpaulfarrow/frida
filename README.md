@@ -31,3 +31,7 @@ To give it its own address, such as `sparrow.example.com`:
 2. At the domain's DNS provider, add the CNAME record Azure shows: name
    `sparrow`, value the site's `...azurestaticapps.net` address.
 3. Validate it in Azure. Any address starting `sparrow.` opens the tally.
+
+It installs as a phone app: open the tally, then *Share > Add to Home Screen*
+in Safari on iPhone, or *Menu > Add to Home screen* in Chrome on Android. Use
+the address you want to keep, since the app stays tied to it.
