@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Frida</title>
+    <script>
+        // sparrow.<domain> is served by this same site, so send it to the tally
+        if (location.hostname.startsWith('sparrow.')) location.replace('/sparrow/');
+    </script>
     <meta name="description" content="Recipes and wardrobe, recorded by Frida.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -9,6 +9,12 @@
         "X-Robots-Tag": "noindex, nofollow",
         "Cache-Control": "no-store"
       }
+    },
+    {
+      "route": "/sparrow/*",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     }
   ],
   "globalHeaders": {

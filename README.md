@@ -16,3 +16,22 @@ and photos in Azure Blob Storage.
 
 Photos and entries are kept in a private `frida` container in that storage
 account, which is created automatically on first use.
+
+## The Frida Sparrow (chore tally)
+
+`/sparrow` counts Frida's chores. Each dishwasher earns £1; other chores are
+counted but not paid. Anyone with the link can look, and adding or removing a
+chore needs `ADMIN_PASSPHRASE`, which each device remembers. The 7 dishwashers
+done before the tally existed are `DISHWASHERS_BEFORE` in `api/src/core.js`.
+
+To give it its own address, such as `sparrow.example.com`:
+
+1. In the Static Web App, open *Settings > Custom domains*, click *Add* and
+   enter the full subdomain.
+2. At the domain's DNS provider, add the CNAME record Azure shows: name
+   `sparrow`, value the site's `...azurestaticapps.net` address.
+3. Validate it in Azure. Any address starting `sparrow.` opens the tally.
+
+It installs as a phone app: open the tally, then *Share > Add to Home Screen*
+in Safari on iPhone, or *Menu > Add to Home screen* in Chrome on Android. Use
+the address you want to keep, since the app stays tied to it.
