@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>The Frida Sparrow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Inter:wght@500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/site.css">
+    <style>
+        :root {
+            --sparrow: #8a5630;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --sparrow: #d6a274;
+            }
+        }
+
+        .sheet {
+            max-width: 720px;
+            margin: 0 auto;
+            padding-bottom: 72px;
+        }
+
+        .masthead h1 {
+            font-family: var(--display);
+            font-weight: 400;
+            font-size: clamp(2.3rem, 9vw, 4.6rem);
+            line-height: 1;
+            padding: 10px 0 20px;
+            border-bottom: 1px solid var(--ink);
+        }
+
+        .total {
+            text-align: center;
+            padding: 40px 0 32px;
+        }
+
+        .total .money {
+            font-family: var(--display);
+            font-size: clamp(6rem, 28vw, 11rem);
+            line-height: 1;
+            margin: 6px 0 10px;
+        }
+
+        .total .count {
+            font-style: italic;
+            font-size: 1.2rem;
+            color: var(--muted);
+        }
+
+        .btn.add {
+            display: block;
+            width: 100%;
+            padding: 24px 16px;
+            font-size: 14px;
+            white-space: normal;
+            touch-action: manipulation;
+        }
+
+        .notice {
+            border: 1px solid var(--rule);
+            padding: 12px 16px;
+            margin-top: 16px;
+            font-style: italic;
+        }
+
+        .notice:empty {
+            display: none;
+        }
+
+        section {
+            margin-top: 56px;
+        }
+
+        section h2 {
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--ink);
+        }
+
+        /* Tally chart */
+        .tally-row {
+            display: grid;
+            grid-template-columns: 7.5rem 1fr auto;
+            gap: 16px;
+            align-items: center;
+            padding: 18px 0;
+            border-bottom: 1px solid var(--rule);
+        }
+
+        .gates {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 18px;
+        }
+
+        .gates svg {
+            height: 38px;
+            width: auto;
+            stroke: var(--ink);
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            fill: none;
+        }
+
+        .tally-row .num {
+            font-family: var(--display);
+            font-size: 1.8rem;
+            line-height: 1;
+        }
+
+        /* One sparrow for every dishwasher */
+        .flock {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 18px 12px;
+            padding-top: 22px;
+            color: var(--sparrow);
+        }
+
+        .flock svg {
+            width: 100%;
+            display: block;
+        }
+
+        .flock .new {
+            animation: land 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+        }
+
+        @keyframes land {
+            from { transform: translate(70px, -130px) rotate(-24deg) scale(1.7); opacity: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .flock .new { animation: none; }
+        }
+
+        .other {
+            display: flex;
+            gap: 14px;
+            align-items: flex-end;
+            padding-top: 18px;
+        }
+
+        .other .field {
+            flex: 1;
+            min-width: 0;
+            margin: 0;
+        }
+
+        .log {
+            list-style: none;
+        }
+
+        .log li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--rule);
+        }
+
+        .log .what {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .log button {
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 12px 0 12px 12px;
+        }
+
+        dialog {
+            margin: auto;
+            width: min(420px, calc(100vw - 32px));
+            padding: 28px;
+            border: 1px solid var(--ink);
+            background: var(--paper);
+            color: var(--ink);
+        }
+
+        dialog::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        dialog h2 {
+            font-family: var(--display);
+            font-weight: 400;
+            font-size: 2rem;
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+
+        dialog .buttons {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="sparrow" viewBox="0 0 100 80">
+            <path fill="currentColor" d="M4 27 L15 22 C17 13 26 8 35 11 C43 13 47 20 53 26 C63 32 72 40 79 50 L98 66 L93 70 L74 61 C66 67 55 69 45 66 C30 62 19 50 17 34 L15 29 Z"/>
+            <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M45 65 L42 77 M42 77 L35 78 M42 77 L48 78 M55 66 L54 77 M54 77 L47.5 78 M54 77 L60 78"/>
+            <path fill="none" stroke="var(--paper)" stroke-width="2" stroke-linecap="round" d="M39 33 C40 46 53 56 75 56 M46 37 C50 44 58 49 68 51"/>
+            <circle cx="26" cy="20" r="2.2" fill="var(--paper)"/>
+        </symbol>
+    </svg>
+
+    <div class="wrap">
+        <div class="sheet">
+            <header class="masthead">
+                <h1>The Frida Sparrow</h1>
+            </header>
+
+            <main>
+                <div class="total" aria-live="polite">
+                    <div class="label muted">Frida has earned</div>
+                    <div class="money" id="money">&nbsp;</div>
+                    <div class="count" id="count">Loading&hellip;</div>
+                </div>
+
+                <button class="btn solid add" id="add" disabled>Dishwasher done</button>
+                <div class="notice" id="notice" role="status"></div>
+
+                <section>
+                    <h2 class="label">The tally</h2>
+                    <div id="tally"></div>
+                </section>
+
+                <section>
+                    <h2 class="label">A sparrow for every dishwasher</h2>
+                    <div class="flock" id="flock"></div>
+                </section>
+
+                <section>
+                    <h2 class="label">Another chore</h2>
+                    <form class="other" id="other">
+                        <div class="field">
+                            <label class="hint" for="label">Counted, but not paid</label>
+                            <input id="label" maxlength="60" required placeholder="Hoovered the stairs" autocomplete="off">
+                        </div>
+                        <button class="btn" type="submit">Add</button>
+                    </form>
+                </section>
+
+                <section id="recent" hidden>
+                    <h2 class="label">Latest</h2>
+                    <ul class="log" id="log"></ul>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <dialog id="signin" aria-labelledby="signin-title">
+        <form id="signin-form">
+            <h2 id="signin-title">Passphrase</h2>
+            <div class="field">
+                <label class="hint" for="pass">You only need this once on each device</label>
+                <input id="pass" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="buttons">
+                <button class="btn solid" type="submit">Continue</button>
+                <button class="btn quiet" type="button" id="signin-cancel">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/assets/common.js"></script>
+    <script>
+        const KEY = 'frida-sparrow-passphrase';
+        const $ = id => document.getElementById(id);
+        let state = null;
+        let passphrase = null;
+        let busy = false;
+        let retry = null;   // what to do once signed in
+
+        try { passphrase = localStorage.getItem(KEY); } catch (e) {}
+
+        function setPassphrase(value) {
+            passphrase = value;
+            try {
+                if (value) localStorage.setItem(KEY, value); else localStorage.removeItem(KEY);
+            } catch (e) {}
+        }
+
+        function pounds(pence) {
+            return pence % 100 ? `£${(pence / 100).toFixed(2)}` : `£${pence / 100}`;
+        }
+
+        // Tally marks in fives, the fifth struck through the other four
+        function gates(n) {
+            let html = '';
+            for (let left = n; left > 0; left -= 5) {
+                const marks = Math.min(left, 4);
+                let d = '';
+                for (let i = 0; i < marks; i++) d += `M${8 + i * 9} 4V36`;
+                if (left >= 5) d += 'M2 30L41 10';
+                html += `<svg viewBox="0 0 43 40" aria-hidden="true"><path d="${d}"/></svg>`;
+            }
+            return html;
+        }
+
+        function tallyRow(name, n) {
+            return `<div class="tally-row"><span>${name}</span><div class="gates">${gates(n)}</div><span class="num">${n}</span></div>`;
+        }
+
+        function render(landed) {
+            const done = state.before + state.log.filter(c => c.type === 'dishwasher').length;
+            const others = state.log.filter(c => c.type === 'other').length;
+            $('money').textContent = pounds(done * state.pencePerDishwasher);
+            $('count').textContent = `${done} dishwasher${done === 1 ? '' : 's'} at ${pounds(state.pencePerDishwasher)} each`;
+            $('tally').innerHTML = tallyRow('Dishwasher', done) + tallyRow('Other chores', others);
+            $('flock').innerHTML = Array.from({ length: done }, (_, i) =>
+                `<svg viewBox="0 0 100 80" aria-hidden="true"${landed && i === done - 1 ? ' class="new"' : ''}><use href="#sparrow"/></svg>`).join('');
+
+            const latest = state.log.slice(-10).reverse();
+            $('recent').hidden = !latest.length;
+            $('log').innerHTML = latest.map(c => {
+                const name = c.type === 'dishwasher' ? 'Dishwasher' : escapeHtml(c.label);
+                const when = new Date(c.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+                return `<li><span class="what">${name}</span><span class="muted">${when}</span>
+                    <button class="label" data-remove="${escapeHtml(c.id)}" aria-label="Remove ${name}, ${when}">Remove</button></li>`;
+            }).join('');
+        }
+
+        // Runs a change, asking for the passphrase first if this device needs it
+        async function change(path, options, apply) {
+            if (busy) return;
+            const again = () => change(path, options, apply);
+            if (!passphrase) return askPassphrase(again);
+            busy = true;
+            $('add').disabled = true;
+            $('notice').textContent = '';
+            try {
+                apply(await api(path, { ...options, headers: { 'X-Admin-Passphrase': passphrase } }));
+            } catch (err) {
+                if (err.status === 401) {
+                    setPassphrase(null);
+                    askPassphrase(again, err.message);
+                } else {
+                    $('notice').textContent = err.status ? err.message : 'That did not save. Check the connection and try again.';
+                }
+            } finally {
+                busy = false;
+                $('add').disabled = false;
+            }
+        }
+
+        function askPassphrase(then, problem) {
+            retry = then;
+            $('signin-title').textContent = problem || 'Passphrase';
+            $('pass').value = '';
+            $('signin').showModal();
+        }
+
+        function addChore(chore, after) {
+            change('chores', { method: 'POST', body: JSON.stringify(chore) }, saved => {
+                state.log.push(saved);
+                render(saved.type === 'dishwasher');
+                if (after) after();
+            });
+        }
+
+        $('signin-form').addEventListener('submit', e => {
+            e.preventDefault();
+            setPassphrase($('pass').value);
+            $('signin').close();
+            retry();
+        });
+        $('signin-cancel').addEventListener('click', () => $('signin').close());
+
+        $('add').addEventListener('click', () => addChore({ type: 'dishwasher' }));
+        $('other').addEventListener('submit', e => {
+            e.preventDefault();
+            if (state) addChore({ type: 'other', label: $('label').value }, () => { $('label').value = ''; });
+        });
+        $('log').addEventListener('click', e => {
+            const id = e.target.dataset.remove;
+            if (!id || !confirm('Remove this from the tally?')) return;
+            change(`chores/${id}`, { method: 'DELETE' }, () => {
+                state.log = state.log.filter(c => c.id !== id);
+                render();
+            });
+        });
+
+        async function load() {
+            if (busy) return;
+            try {
+                const fresh = await api('chores');
+                if (busy) return;
+                state = fresh;
+                render();
+                $('add').disabled = false;
+                $('notice').textContent = state.ready ? '' : 'New chores cannot be saved until storage is set up in Azure.';
+            } catch (err) {
+                if (!state) $('count').textContent = 'The tally could not be loaded. Please try again shortly.';
+            }
+        }
+
+        // Pick up chores added on another phone when this one is reopened
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+        load();
+    </script>
+</body>
+</html>

@@ -16,6 +16,10 @@ const FIELDS = {
     outfit: { occasion: 120, pieces: 4000 }
 };
 
+// Dishwashers done before the tally went online. Each one is worth £1.
+const DISHWASHERS_BEFORE = 7;
+const DISHWASHER_PENCE = 100;
+
 let containerPromise;
 
 function container() {
@@ -234,6 +238,70 @@ async function login(req) {
     return json(200, { ok: true, storage: Boolean(process.env.STORAGE_CONNECTION_STRING) });
 }
 
+// The chore tally. Each chore is its own blob, so two people adding at once
+// cannot overwrite each other. Details live in blob metadata, which comes back
+// with the listing and saves reading every blob.
+async function chores(req) {
+    const pending = container();
+    const summary = (ready, log) => json(200, {
+        ready,
+        before: DISHWASHERS_BEFORE,
+        pencePerDishwasher: DISHWASHER_PENCE,
+        log
+    });
+
+    if (req.method === 'GET') {
+        if (!pending) return summary(false, []);
+        const client = await pending;
+        const log = [];
+        for await (const blob of client.listBlobsFlat({ prefix: 'chores/', includeMetadata: true })) {
+            const meta = blob.metadata || {};
+            log.push({
+                id: blob.name.slice('chores/'.length),
+                type: meta.type,
+                label: decodeURIComponent(meta.label || ''),
+                at: meta.at
+            });
+        }
+        return summary(true, log);
+    }
+
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+    if (!pending) return error(503, 'Storage has not been set up yet.');
+    const client = await pending;
+
+    if (req.method === 'POST') {
+        let raw;
+        try {
+            raw = JSON.parse(req.body.toString('utf8')) || {};
+        } catch (err) {
+            return error(400, 'Could not read that chore.');
+        }
+        if (raw.type !== 'dishwasher' && raw.type !== 'other') return error(400, 'Unknown chore.');
+        const label = raw.type === 'other' ? String(raw.label || '').trim() : '';
+        if (raw.type === 'other' && !label) return error(400, 'Which chore was it?');
+        if (label.length > 60) return error(400, 'That chore name is too long.');
+
+        const at = new Date().toISOString();
+        // Starts with the time, so blobs list in the order they were added
+        const id = `${at.replace(/\D/g, '')}-${crypto.randomBytes(4).toString('hex')}`;
+        await client.getBlockBlobClient(`chores/${id}`).upload('', 0, {
+            metadata: { type: raw.type, label: encodeURIComponent(label), at }
+        });
+        return json(201, { id, type: raw.type, label, at });
+    }
+
+    if (req.method === 'DELETE') {
+        const id = req.params.id;
+        if (!id || !ID_RE.test(id)) return error(404, 'Not found.');
+        await client.getBlockBlobClient(`chores/${id}`).deleteIfExists();
+        return { status: 204 };
+    }
+
+    return error(405, 'Method not allowed.');
+}
+
 // Wraps a handler so unexpected failures return a clean 500
 function safe(handler) {
     return async req => {
@@ -249,5 +317,6 @@ function safe(handler) {
 module.exports = {
     entries: safe(entries),
     photos: safe(photos),
+    chores: safe(chores),
     login: safe(login)
 };

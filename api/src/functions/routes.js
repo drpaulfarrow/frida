@@ -27,6 +27,13 @@ app.http('photos', {
     handler: adapt(core.photos)
 });
 
+app.http('chores', {
+    route: 'chores/{id?}',
+    methods: ['GET', 'POST', 'DELETE'],
+    authLevel: 'anonymous',
+    handler: adapt(core.chores)
+});
+
 app.http('login', {
     route: 'login',
     methods: ['POST'],
