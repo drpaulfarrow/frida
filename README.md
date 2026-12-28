@@ -19,7 +19,8 @@ account, which is created automatically on first use.
 
 ## The Frida Sparrow (chore tally)
 
-`/sparrow` counts Frida's chores. Each dishwasher earns £1; other chores are
+`/sparrow` counts Frida's chores and money. Each dishwasher earns £1, money spent
+or given is added by hand, and the balance can go below zero. Other chores are
 counted but not paid. Anyone with the link can look, and adding or removing a
 chore needs `ADMIN_PASSPHRASE`, which each device remembers. The 7 dishwashers
 done before the tally existed are `DISHWASHERS_BEFORE` in `api/src/core.js`.

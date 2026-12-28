@@ -159,6 +159,27 @@
             margin: 0;
         }
 
+        #money-form {
+            padding-top: 22px;
+        }
+
+        .money-fields {
+            display: grid;
+            grid-template-columns: 6.5rem 1fr;
+            gap: 16px;
+        }
+
+        .money-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .money-buttons .btn {
+            padding: 14px 8px;
+            white-space: normal;
+        }
+
         .log {
             list-style: none;
         }
@@ -230,7 +251,7 @@
 
             <main>
                 <div class="total" aria-live="polite">
-                    <div class="label muted">Frida has earned</div>
+                    <div class="label muted" id="standing">Frida has</div>
                     <div class="money" id="money">&nbsp;</div>
                     <div class="count" id="count">Loading&hellip;</div>
                 </div>
@@ -246,6 +267,27 @@
                 <section>
                     <h2 class="label">A sparrow for every dishwasher</h2>
                     <div class="flock" id="flock"></div>
+                </section>
+
+                <section>
+                    <h2 class="label">Money</h2>
+                    <ul class="log" id="money-log"></ul>
+                    <form id="money-form">
+                        <div class="money-fields">
+                            <div class="field">
+                                <label class="hint" for="amount">Amount (£)</label>
+                                <input id="amount" inputmode="decimal" required autocomplete="off">
+                            </div>
+                            <div class="field">
+                                <label class="hint" for="reason">What for?</label>
+                                <input id="reason" maxlength="60" required autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="money-buttons">
+                            <button class="btn" type="submit" value="spent">Frida spent it</button>
+                            <button class="btn" type="submit" value="given">We gave it</button>
+                        </div>
+                    </form>
                 </section>
 
                 <section>
@@ -303,6 +345,10 @@
             return pence % 100 ? `£${(pence / 100).toFixed(2)}` : `£${pence / 100}`;
         }
 
+        function plural(n) {
+            return `${n} dishwasher${n === 1 ? '' : 's'}`;
+        }
+
         // Tally marks in fives, the fifth struck through the other four
         function gates(n) {
             let html = '';
@@ -323,13 +369,26 @@
         function render(landed) {
             const done = state.before + state.log.filter(c => c.type === 'dishwasher').length;
             const others = state.log.filter(c => c.type === 'other').length;
-            $('money').textContent = pounds(done * state.pencePerDishwasher);
-            $('count').textContent = `${done} dishwasher${done === 1 ? '' : 's'} at ${pounds(state.pencePerDishwasher)} each`;
+            const earned = done * state.pencePerDishwasher;
+            const moves = state.log.filter(c => c.type === 'money');
+            const balance = moves.reduce((sum, c) => sum + c.pence, earned);
+            const toGo = Math.ceil(-balance / state.pencePerDishwasher);
+            $('standing').textContent = balance < 0 ? 'Frida owes' : 'Frida has';
+            $('money').textContent = pounds(Math.abs(balance));
+            $('count').textContent = balance < 0
+                ? `${plural(toGo)} to pay it back`
+                : `${plural(done)} done so far`;
+            $('money-log').innerHTML = `<li><span class="what">Earned from ${plural(done)}</span><span>${pounds(earned)}</span></li>`
+                + moves.map(c => {
+                    const name = escapeHtml(c.label);
+                    return `<li><span class="what">${name}</span><span>${c.pence < 0 ? '&minus;' : '+'}${pounds(Math.abs(c.pence))}</span>
+                        <button class="label" data-remove="${escapeHtml(c.id)}" aria-label="Remove ${name}">Remove</button></li>`;
+                }).join('');
             $('tally').innerHTML = tallyRow('Dishwasher', done) + tallyRow('Other chores', others);
             $('flock').innerHTML = Array.from({ length: done }, (_, i) =>
                 `<svg viewBox="0 0 100 80" aria-hidden="true"${landed && i === done - 1 ? ' class="new"' : ''}><use href="#sparrow"/></svg>`).join('');
 
-            const latest = state.log.slice(-10).reverse();
+            const latest = state.log.filter(c => c.type !== 'money').slice(-10).reverse();
             $('recent').hidden = !latest.length;
             $('log').innerHTML = latest.map(c => {
                 const name = c.type === 'dishwasher' ? 'Dishwasher' : escapeHtml(c.label);
@@ -390,7 +449,20 @@
             e.preventDefault();
             if (state) addChore({ type: 'other', label: $('label').value }, () => { $('label').value = ''; });
         });
-        $('log').addEventListener('click', e => {
+        $('money-form').addEventListener('submit', e => {
+            e.preventDefault();
+            if (!state) return;
+            const pence = Math.round(Number($('amount').value.replace(/[£,\s]/g, '')) * 100);
+            if (!(pence > 0)) {
+                $('amount').setCustomValidity('Enter an amount, such as 4 or 4.50');
+                $('amount').reportValidity();
+                return;
+            }
+            const spent = e.submitter && e.submitter.value === 'spent';
+            addChore({ type: 'money', pence: spent ? -pence : pence, label: $('reason').value }, () => $('money-form').reset());
+        });
+        $('amount').addEventListener('input', () => $('amount').setCustomValidity(''));
+        $('recent').parentElement.addEventListener('click', e => {
             const id = e.target.dataset.remove;
             if (!id || !confirm('Remove this from the tally?')) return;
             change(`chores/${id}`, { method: 'DELETE' }, () => {

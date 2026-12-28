@@ -260,7 +260,8 @@ async function chores(req) {
                 id: blob.name.slice('chores/'.length),
                 type: meta.type,
                 label: decodeURIComponent(meta.label || ''),
-                at: meta.at
+                at: meta.at,
+                pence: Number(meta.pence) || 0
             });
         }
         return summary(true, log);
@@ -278,18 +279,24 @@ async function chores(req) {
         } catch (err) {
             return error(400, 'Could not read that chore.');
         }
-        if (raw.type !== 'dishwasher' && raw.type !== 'other') return error(400, 'Unknown chore.');
-        const label = raw.type === 'other' ? String(raw.label || '').trim() : '';
-        if (raw.type === 'other' && !label) return error(400, 'Which chore was it?');
-        if (label.length > 60) return error(400, 'That chore name is too long.');
+        if (!['dishwasher', 'other', 'money'].includes(raw.type)) return error(400, 'Unknown chore.');
+        const label = raw.type === 'dishwasher' ? '' : String(raw.label || '').trim();
+        if (raw.type !== 'dishwasher' && !label) return error(400, 'Please say what it was for.');
+        if (label.length > 60) return error(400, 'That description is too long.');
+
+        // Money spent is negative, money given is positive
+        const pence = raw.type === 'money' ? raw.pence : 0;
+        if (raw.type === 'money' && (!Number.isInteger(pence) || !pence || Math.abs(pence) > 100000)) {
+            return error(400, 'Enter an amount up to £1,000.');
+        }
 
         const at = new Date().toISOString();
         // Starts with the time, so blobs list in the order they were added
         const id = `${at.replace(/\D/g, '')}-${crypto.randomBytes(4).toString('hex')}`;
         await client.getBlockBlobClient(`chores/${id}`).upload('', 0, {
-            metadata: { type: raw.type, label: encodeURIComponent(label), at }
+            metadata: { type: raw.type, label: encodeURIComponent(label), at, pence: String(pence) }
         });
-        return json(201, { id, type: raw.type, label, at });
+        return json(201, { id, type: raw.type, label, at, pence });
     }
 
     if (req.method === 'DELETE') {
