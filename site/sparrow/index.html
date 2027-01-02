@@ -20,12 +20,14 @@
         :root {
             --sparrow: #8a5630;
             --credit: #1f6b3a;
+            --debt: #b01c1c;
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
                 --sparrow: #d6a274;
-                --credit: #8fd0a3;
+                --credit: #58c47d;
+                --debt: #f25050;
             }
         }
 
@@ -57,7 +59,7 @@
         }
 
         .total .money.owes {
-            color: var(--danger);
+            color: var(--debt);
         }
 
         .total .money.has {
