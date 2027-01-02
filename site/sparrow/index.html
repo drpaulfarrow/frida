@@ -19,11 +19,15 @@
     <style>
         :root {
             --sparrow: #8a5630;
+            --credit: #1f6b3a;
+            --debt: #b01c1c;
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
                 --sparrow: #d6a274;
+                --credit: #58c47d;
+                --debt: #f25050;
             }
         }
 
@@ -52,6 +56,14 @@
             font-size: clamp(6rem, 28vw, 11rem);
             line-height: 1;
             margin: 6px 0 10px;
+        }
+
+        .total .money.owes {
+            color: var(--debt);
+        }
+
+        .total .money.has {
+            color: var(--credit);
         }
 
         .total .count {
@@ -375,6 +387,7 @@
             const toGo = Math.ceil(-balance / state.pencePerDishwasher);
             $('standing').textContent = balance < 0 ? 'Frida owes' : 'Frida has';
             $('money').textContent = pounds(Math.abs(balance));
+            $('money').className = `money${balance < 0 ? ' owes' : balance > 0 ? ' has' : ''}`;
             $('count').textContent = balance < 0
                 ? `${plural(toGo)} to pay it back`
                 : `${plural(done)} done so far`;
